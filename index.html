@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ML Algorithm Universe</title>
+<meta name="description" content="Interactive node-based visualization mapping 150+ Machine Learning algorithms across Supervised, Unsupervised, Deep Learning, and Reinforcement Learning." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="ML Algorithm Universe — Interactive ML Tree" />
+<meta property="og:description" content="Explore an interactive map of 150+ Machine Learning algorithms, intuition, hyperparameters, and use cases." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="ML Algorithm Universe — Interactive ML Tree" />
+<meta name="twitter:description" content="Explore an interactive map of 150+ Machine Learning algorithms." />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #050810;
+    --surface: #0c1120;
+    --border: #1a2540;
+    --accent1: #00f5c4;
+    --accent2: #7b61ff;
+    --accent3: #ff6b35;
+    --accent4: #ffd60a;
+    --accent5: #ff3d71;
+    --accent6: #38bdf8;
+    --text: #e8eaf6;
+    --muted: #5c6b8a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 10%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 80%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(2px 2px at 70% 50%, rgba(123,97,255,0.4) 0%, transparent 100%),
+      radial-gradient(2px 2px at 20% 75%, rgba(0,245,196,0.3) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 40px 40px 20px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(123,97,255,0.08) 0%, transparent 100%);
+  }
+
+  .header-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent1);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 50%, var(--accent1) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 7px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn:hover { border-color: var(--accent1); color: var(--accent1); }
+
+  .legend {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 9px;
+  }
+
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .search-wrap { position: relative; margin-top: 16px; }
+
+  .search-input {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 8px 14px 8px 36px;
+    width: 300px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent1); }
+
+  .search-icon {
+    position: absolute;
+    left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  main {
+    position: relative;
+    z-index: 5;
+    padding: 40px;
+    overflow-x: auto;
+  }
+
+  ul.tree-root { list-style: none; padding: 0; }
+
+  ul.tree-root li {
+    position: relative;
+    padding-left: 26px;
+    margin: 2px 0;
+  }
+
+  ul.tree-root li::before {
+    content: '';
+    position: absolute;
+    left: 9px; top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(180deg, var(--border) 0%, transparent 100%);
+  }
+
+  ul.tree-root li:last-child::before { height: 20px; }
+
+  ul.tree-root li::after {
+    content: '';
+    position: absolute;
+    left: 9px; top: 18px;
+    width: 13px; height: 1px;
+    background: var(--border);
+  }
+
+  .node {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px 5px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.18s;
+    border: 1px solid transparent;
+    margin: 2px 0;
+    max-width: 500px;
+  }
+
+  .node:hover { background: rgba(255,255,255,0.04); border-color: var(--border); }
+  .node.open  { background: rgba(255,255,255,0.025); }
+
+  .node-icon  { font-size: 13px; flex-shrink: 0; width: 18px; text-align: center; }
+  .node-label { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .node-desc  {
+    font-size: 10px; color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; max-width: 240px;
+  }
+
+  .toggle-arrow {
+    font-size: 9px; color: var(--muted);
+    margin-left: 3px; transition: transform 0.18s; flex-shrink: 0;
+  }
+  .node.open .toggle-arrow { transform: rotate(90deg); }
+
+  /* Level colours */
+  .l1 .node-label { color: var(--accent2); font-size: 15px; }
+  .l1 .node { border-color: rgba(123,97,255,0.25); background: rgba(123,97,255,0.06); }
+
+  .l2 .node-label { color: var(--accent1); font-size: 14px; }
+  .l2 .node { border-color: rgba(0,245,196,0.18); }
+
+  /* L3 = Encoding (new) */
+  .l3 .node-label { color: var(--accent6); font-size: 13px; }
+  .l3 .node { border-color: rgba(56,189,248,0.2); }
+
+  /* L4 = Scaling */
+  .l4 .node-label { color: var(--accent4); font-size: 12px; }
+  .l4 .node { border-color: rgba(255,214,10,0.15); }
+
+  /* L5 = Split */
+  .l5 .node-label { color: var(--accent3); font-size: 12px; }
+  .l5 .node { border-color: rgba(255,107,53,0.15); }
+
+  /* L6 = Shuffle */
+  .l6 .node-label { color: var(--accent5); font-size: 12px; }
+  .l6 .node { border-color: rgba(255,61,113,0.13); }
+
+  /* ALGO LEAF */
+  .algo-leaf {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px 3px 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    margin: 2px 0;
+    transition: all 0.18s;
+    cursor: default;
+  }
+  .algo-leaf:hover {
+    border-color: var(--accent1);
+    background: rgba(0,245,196,0.05);
+    transform: translateX(3px);
+  }
+  .algo-leaf .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .algo-leaf .algo-name { font-size: 12px; color: var(--text); font-weight: 600; }
+  .algo-leaf .algo-note { font-size: 10px; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+  .enc-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; padding: 1px 5px;
+    border-radius: 3px; letter-spacing: 0.5px; flex-shrink: 0;
+  }
+  .enc-yes     { background: rgba(56,189,248,0.18);  color: var(--accent6); }
+  .enc-no      { background: rgba(255,107,53,0.15);  color: var(--accent3); }
+  .enc-builtin { background: rgba(0,245,196,0.15);   color: var(--accent1); }
+
+  ul.children { list-style: none; padding: 0; }
+  ul.children.collapsed { display: none; }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px; padding: 2px 6px;
+    border-radius: 3px; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .badge-sup   { background: rgba(123,97,255,0.2); color: var(--accent2); }
+  .badge-unsup { background: rgba(0,245,196,0.15); color: var(--accent1); }
+  .badge-semi  { background: rgba(255,214,10,0.15); color: var(--accent4); }
+  .badge-rl    { background: rgba(255,107,53,0.2);  color: var(--accent3); }
+  .badge-self  { background: rgba(56,189,248,0.2);  color: var(--accent6); }
+
+  .node-count {
+    font-family: 'Space Mono', monospace; font-size: 9px;
+    color: var(--muted); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 1px 6px; margin-left: 4px;
+  }
+
+  .highlight { background: rgba(0,245,196,0.25); border-radius: 2px; }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  main { animation: fadeIn 0.4s ease; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-tag">// Deep Dive · ML Algorithm Universe v2</div>
+  <h1>Machine Learning<br>Algorithm Taxonomy</h1>
+  <p class="subtitle">Paradigm → Task → <span style="color:var(--accent6)">Encoding</span> → Scaling → Split → Shuffle → Algorithm</p>
+
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input class="search-input" id="searchInput" type="text" placeholder="Search algorithms..." autocomplete="off">
+  </div>
+
+  <div class="controls">
+    <button class="btn" onclick="expandAll()">Expand All</button>
+    <button class="btn" onclick="collapseAll()">Collapse All</button>
+    <button class="btn" onclick="expandToLevel(2)">Paradigms</button>
+    <button class="btn" onclick="expandToLevel(3)">Tasks</button>
+    <button class="btn" onclick="expandToLevel(4)">+ Encoding</button>
+    <button class="btn" onclick="expandToLevel(5)">+ Scaling</button>
+    <button class="btn" onclick="expandToLevel(6)">+ Split</button>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>L1 Paradigm</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent1)"></div>L2 Task</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent6)"></div>L3 Encoding ← NEW</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent4)"></div>L4 Scaling</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent3)"></div>L5 Train/Test Split</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--accent5)"></div>L6 Shuffle</div>
+  </div>
+  <div class="legend" style="margin-top:8px; border-top:none; padding-top:0;">
+    <div class="legend-item"><span class="enc-tag enc-yes">ENC</span>Encoding required per algo</div>
+    <div class="legend-item"><span class="enc-tag enc-no">NO ENC</span>No encoding needed</div>
+    <div class="legend-item"><span class="enc-tag enc-builtin">BUILT-IN</span>Library handles it</div>
+  </div>
+</header>
+
+<main>
+<ul class="tree-root" id="tree"></ul>
+</main>
+
+<script>
+// ── tiny DSL helpers ──────────────────────────────────────────────────────────
+const E = (type, desc, children) => {
+  const map = {
+    req:     { label:"Encoding Required",          icon:"🔤",   desc: desc||"label/one-hot/target encode categoricals" },
+    no:      { label:"No Encoding Required",        icon:"🚫🔤", desc: desc||"numeric / image / audio input only" },
+    builtin: { label:"Built-in Encoding",           icon:"⚙️",   desc: desc||"library handles categoricals internally" },
+    na:      { label:"Encoding Not Applicable",     icon:"—",    desc: desc||"raw text / pixels / tokens — own pipeline" },
+  };
+  return { ...map[type], level:3, children };
+};
+
+const S = (need, desc, children) => ({
+  label: need ? "Requires Feature Scaling" : "No Feature Scaling Required",
+  icon:  need ? "⚖️" : "🚫⚖️",
+  desc:  desc || (need ? "normalize / standardize" : "tree-based — scale invariant"),
+  level: 4, children,
+});
+
+const SP = (need, children) => ({
+  label: need ? "Requires Train/Test Split" : "No Train/Test Split Required",
+  icon:  need ? "✂️" : "🚫✂️",
+  level: 5, children,
+});
+
+const SH = (mode, children) => {
+  const map = {
+    yes:    { label:"Shuffle Before Split",          icon:"🔀" },
+    no:     { label:"No Shuffle (Ordered/Temporal)", icon:"🚫🔀" },
+    replay: { label:"Shuffle Replay Buffer",          icon:"🔀" },
+    opt:    { label:"Shuffle Optional",               icon:"~🔀" },
+  };
+  return { ...map[mode], level:6, children };
+};
+
+const a = (algo, note, enc) => ({ algo, note, enc });
+
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const data = {
+  label:"ML Algorithms", icon:"🧠", level:0,
+  children: [
+
+  // ════════════════════════════════════════════════════════
+  // 1. SUPERVISED
+  // ════════════════════════════════════════════════════════
+  { label:"Supervised Learning", icon:"🎓", level:1,
+    badge:"badge-sup", badgeText:"SUPERVISED", desc:"Labeled training data",
+    children:[
+
+    { label:"Regression", icon:"📈", level:2, desc:"Predicts continuous values",
+      children:[
+
+        E("req","one-hot / label / target encode categoricals",[
+          S(true,"numeric magnitude matters",[
+            SP(true,[
+              SH("yes",[
+                a("Ridge Regression (L2)","regularized linear","yes"),
+                a("Lasso Regression (L1)","feature selection","yes"),
+                a("ElasticNet","L1+L2 combined","yes"),
+                a("Support Vector Regression (SVR)","kernel-based","yes"),
+                a("KNN Regression","distance-based","yes"),
+                a("Neural Network Regression (MLP)","deep learning","yes"),
+                a("Bayesian Ridge Regression","probabilistic","yes"),
+                a("Gaussian Process Regression","kernel+uncertainty","yes"),
+                a("Huber Regression","robust to outliers","yes"),
+                a("Quantile Regression","predict intervals","yes"),
+              ]),
+              SH("no",[
+                a("ARIMA","time series","yes"),
+                a("SARIMA","seasonal ARIMA","yes"),
+                a("VAR (Vector AutoRegression)","multivariate TS","yes"),
+                a("LSTM Regression","deep sequential","yes"),
+                a("GRU Regression","gated recurrent","yes"),
+                a("Prophet","Facebook TS","yes"),
+                a("Temporal Fusion Transformer","attention TS","yes"),
+              ]),
+            ]),
+          ]),
+          S(false,"tree-based — invariant to scale",[
+            SP(true,[
+              SH("yes",[
+                a("Linear Regression","baseline OLS","yes"),
+                a("Polynomial Regression","non-linear features","yes"),
+                a("Decision Tree Regression","CART recursive split","yes"),
+                a("Random Forest Regression","bagging ensemble","yes"),
+                a("Gradient Boosting Regression","GBM boosting","yes"),
+                a("XGBoost Regression","extreme gradient","yes"),
+                a("LightGBM Regression","leaf-wise GBM","yes"),
+                a("AdaBoost Regression","adaptive boost","yes"),
+                a("Extra Trees Regression","extreme random","yes"),
+                a("Isotonic Regression","monotonic fit","yes"),
+              ]),
+            ]),
+          ]),
+        ]),
+
+        E("builtin","CatBoost handles raw string categoricals",[
+          S(false,"built-in scale tolerance",[
+            SP(true,[
+              SH("yes",[
+                a("CatBoost Regression","native cat encoding","builtin"),
+              ]),
+            ]),
+          ]),
+        ]),
+
+      ],
+    },
+
+    { label:"Classification", icon:"🏷️", level:2, desc:"Predicts discrete classes",
+      children:[
+
+        E("req","one-hot / label / target encode categoricals",[
+          S(true,"distance / gradient sensitive to scale",[
+            SP(true,[
+              SH("yes",[
+                a("Logistic Regression","binary/multi-class","yes"),
+                a("Support Vector Machine (SVM)","max-margin","yes"),
+                a("K-Nearest Neighbors (KNN)","majority vote","yes"),
+                a("Neural Network / MLP Classifier","deep learning","yes"),
+                a("Perceptron","single-layer NN","yes"),
+                a("Naive Bayes (Gaussian)","probabilistic","yes"),
+                a("LDA (Linear Discriminant Analysis)","dimensionality","yes"),
+                a("QDA (Quadratic Discriminant Analysis)","non-linear boundary","yes"),
+                a("Ridge Classifier","L2 regularized","yes"),
+                a("SGD Classifier","stochastic gradient","yes"),
+                a("Passive Aggressive Classifier","online learning","yes"),
+              ]),
+              SH("no",[
+                a("LSTM Classifier","sequential data","yes"),
+                a("GRU Classifier","gated recurrent","yes"),
+                a("1D CNN Classifier","temporal conv","yes"),
+                a("HMM Classifier","hidden Markov model","yes"),
+                a("CRF (Conditional Random Field)","sequential labels","yes"),
+              ]),
+            ]),
+          ]),
+          S(false,"tree / rule — scale invariant",[
+            SP(true,[
+              SH("yes",[
+                a("Decision Tree Classifier","CART/ID3/C4.5","yes"),
+                a("Random Forest Classifier","bagging ensemble","yes"),
+                a("Gradient Boosting Classifier","GBM boosting","yes"),
+                a("XGBoost Classifier","extreme gradient","yes"),
+                a("LightGBM Classifier","leaf-wise split","yes"),
+                a("AdaBoost Classifier","weighted boosting","yes"),
+                a("Extra Trees Classifier","randomized trees","yes"),
+                a("Bagging Classifier","bootstrap aggregate","yes"),
+                a("Naive Bayes (Multinomial)","text/count features","yes"),
+                a("Naive Bayes (Bernoulli)","binary features","yes"),
+                a("Naive Bayes (Complement)","imbalanced classes","yes"),
+                a("Stacking Classifier","meta-ensemble","yes"),
+                a("Voting Classifier","majority/soft vote","yes"),
+                a("Histogram Gradient Boosting","sklearn HGB","yes"),
+                a("Rule-Based (RIPPER)","if-then rules","yes"),
+              ]),
+            ]),
+          ]),
+        ]),
+
+        E("builtin","LightGBM & CatBoost handle cats natively",[
+          S(false,"built-in tolerance",[
+            SP(true,[
+              SH("yes",[
+                a("LightGBM (native categorical)","set categorical_feature","builtin"),
+                a("CatBoost Classifier","pass raw strings","builtin"),
+              ]),
+            ]),
+          ]),
+        ]),
+
+        E("na","raw text → tokenizer pipeline; no manual encoding",[
+          S(true,"token embeddings normalized internally",[
+            SP(true,[
+              SH("no",[
+                a("Transformer Classifier (BERT etc.)","attention NLP","no"),
+                a("Text CNN Classifier","conv over embeddings","no"),
+                a("BiLSTM Text Classifier","seq NLP","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+
+      ],
+    },
+  ]},
+
+  // ════════════════════════════════════════════════════════
+  // 2. UNSUPERVISED
+  // ════════════════════════════════════════════════════════
+  { label:"Unsupervised Learning", icon:"🔍", level:1,
+    badge:"badge-unsup", badgeText:"UNSUPERVISED", desc:"No labeled data",
+    children:[
+
+    { label:"Clustering", icon:"🫧", level:2, desc:"Group similar instances",
+      children:[
+        E("req","encode categoricals before clustering",[
+          S(true,"distance metrics sensitive to magnitude",[
+            SP(false,[
+              SH("yes",[
+                a("K-Means","centroid-based","yes"),
+                a("K-Means++","smart init","yes"),
+                a("Mini-Batch K-Means","scalable","yes"),
+                a("Gaussian Mixture Model (GMM)","soft clustering","yes"),
+                a("Affinity Propagation","message passing","yes"),
+                a("Mean Shift","kernel density","yes"),
+                a("Spectral Clustering","graph Laplacian","yes"),
+                a("Agglomerative Clustering","hierarchical","yes"),
+                a("Birch","large datasets","yes"),
+                a("OPTICS","density ordered","yes"),
+              ]),
+              SH("no",[
+                a("DBSCAN","density-based","yes"),
+                a("HDBSCAN","hierarchical DBSCAN","yes"),
+                a("Fuzzy C-Means","soft membership","yes"),
+              ]),
+            ]),
+          ]),
+          S(false,"count / frequency based",[
+            SP(false,[
+              SH("no",[
+                a("Hierarchical Clustering","linkage tree","yes"),
+                a("K-Medoids (PAM)","medoid centers","yes"),
+                a("LDA (Topic Modeling)","topic modeling","yes"),
+                a("NMF (Non-Negative MF)","parts-based","yes"),
+                a("Self-Organizing Maps (SOM)","neural topology","yes"),
+                a("Louvain Graph Clustering","community detect","yes"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+
+    { label:"Dimensionality Reduction", icon:"📉", level:2, desc:"Compress feature space",
+      children:[
+        E("req","encode categoricals before projection",[
+          S(true,"PCA/distance sensitive to scale",[
+            SP(false,[
+              SH("no",[
+                a("PCA","linear projection","yes"),
+                a("Kernel PCA","non-linear PCA","yes"),
+                a("Sparse PCA","sparse components","yes"),
+                a("Incremental PCA","memory-efficient","yes"),
+                a("t-SNE","2D/3D visualization","yes"),
+                a("UMAP","topology-based","yes"),
+                a("ICA (Independent Component Analysis)","blind source sep","yes"),
+                a("Factor Analysis","latent factors","yes"),
+                a("Isomap","geodesic distances","yes"),
+                a("Locally Linear Embedding (LLE)","manifold","yes"),
+                a("Spectral Embedding","graph-based","yes"),
+                a("MDS (Multidimensional Scaling)","pairwise dist","yes"),
+                a("Truncated SVD (LSA)","sparse matrices","yes"),
+                a("Random Projection","random matrix","yes"),
+                a("PHATE","data topology","yes"),
+                a("PaCMAP","pairwise controlled","yes"),
+              ]),
+            ]),
+          ]),
+        ]),
+        E("na","image/audio pixels — no cat encoding",[
+          S(true,"pixel normalization",[
+            SP(true,[
+              SH("yes",[
+                a("Autoencoder","neural compression","no"),
+                a("Variational Autoencoder (VAE)","generative latent","no"),
+                a("Convolutional Autoencoder","image features","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+
+    { label:"Anomaly Detection", icon:"⚠️", level:2, desc:"Find outliers",
+      children:[
+        E("req","encode any categorical features first",[
+          S(true,"distance/kernel sensitive",[
+            SP(false,[
+              SH("no",[
+                a("One-Class SVM","support vectors","yes"),
+                a("Local Outlier Factor (LOF)","local density","yes"),
+                a("Elliptic Envelope","covariance-based","yes"),
+                a("Autoencoder Anomaly Detection","reconstruction err","yes"),
+                a("LSTM Anomaly Detection","sequential","yes"),
+              ]),
+            ]),
+          ]),
+          S(false,"tree-based — scale invariant",[
+            SP(false,[
+              SH("yes",[
+                a("Isolation Forest","path-length trees","yes"),
+                a("Extended Isolation Forest","improved EIF","yes"),
+                a("Random Cut Forest","streaming anomaly","yes"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+
+    { label:"Generative Models", icon:"✨", level:2, desc:"Generate new data",
+      children:[
+        E("na","image/audio/text — own tokenizer/pipeline",[
+          S(true,"pixel / signal normalization",[
+            SP(true,[
+              SH("yes",[
+                a("GAN","adversarial training","no"),
+                a("DCGAN","deep convolutional GAN","no"),
+                a("StyleGAN / StyleGAN2","image synthesis","no"),
+                a("CycleGAN","image-to-image","no"),
+                a("Pix2Pix","paired translation","no"),
+                a("DDPM (Diffusion Model)","denoising diffusion","no"),
+                a("Stable Diffusion","latent diffusion","no"),
+                a("VAE (generative)","latent space","no"),
+                a("Normalizing Flows (RealNVP, Glow)","exact likelihood","no"),
+                a("RBM (Restricted Boltzmann Machine)","energy-based","no"),
+                a("Deep Belief Network (DBN)","stacked RBMs","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+
+    { label:"Density Estimation", icon:"🌊", level:2, desc:"Model data distribution",
+      children:[
+        E("req","encode categoricals before density fit",[
+          S(true,"bandwidth sensitive to scale",[
+            SP(false,[
+              SH("opt",[
+                a("Kernel Density Estimation (KDE)","non-parametric","yes"),
+                a("Gaussian Mixture Model (GMM)","parametric","yes"),
+                a("Parzen Window","fixed bandwidth","yes"),
+                a("Normalizing Flows","invertible NNs","yes"),
+                a("Copula Models","joint distributions","yes"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+  ]},
+
+  // ════════════════════════════════════════════════════════
+  // 3. SEMI-SUPERVISED
+  // ════════════════════════════════════════════════════════
+  { label:"Semi-Supervised Learning", icon:"🔬", level:1,
+    badge:"badge-semi", badgeText:"SEMI-SUP", desc:"Labeled + unlabeled data",
+    children:[
+    { label:"Classification / Regression", icon:"🏷️", level:2,
+      children:[
+        E("req","encode tabular categoricals",[
+          S(true,"graph/distance methods sensitive to scale",[
+            SP(true,[
+              SH("yes",[
+                a("Label Propagation","graph-based spread","yes"),
+                a("Label Spreading","regularized LP","yes"),
+                a("Self-Training Classifier","pseudo labels","yes"),
+                a("Co-Training","multiple views","yes"),
+                a("Transductive SVM (TSVM)","unlabeled margin","yes"),
+                a("Mean Teacher","consistency regularize","yes"),
+                a("MixMatch","data augment SSL","yes"),
+                a("FixMatch","threshold pseudo-labels","yes"),
+                a("Pseudo-Label Methods","iterative relabeling","yes"),
+              ]),
+            ]),
+          ]),
+        ]),
+        E("na","graph nodes use embeddings, not raw cats",[
+          S(true,"embedding normalization",[
+            SP(true,[
+              SH("yes",[
+                a("Graph Neural Network (GNN)","node classification","no"),
+                a("SimCLR (fine-tuned)","contrastive SSL","no"),
+                a("BYOL (fine-tuned)","bootstrap SSL","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+  ]},
+
+  // ════════════════════════════════════════════════════════
+  // 4. REINFORCEMENT LEARNING
+  // ════════════════════════════════════════════════════════
+  { label:"Reinforcement Learning", icon:"🎮", level:1,
+    badge:"badge-rl", badgeText:"REINFORCE", desc:"Agent + environment + reward",
+    children:[
+
+    { label:"Model-Free RL (Tabular)", icon:"📋", level:2, desc:"No env model, discrete states",
+      children:[
+        E("no","state spaces are numeric game/sensor values",[
+          S(false,"Q-table — no scaling",[
+            SP(false,[
+              SH("no",[
+                a("Q-Learning","off-policy TD","no"),
+                a("SARSA","on-policy TD","no"),
+                a("Expected SARSA","expectation update","no"),
+                a("Monte Carlo Methods","episode-based","no"),
+                a("TD(λ) Learning","eligibility traces","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+
+    { label:"Model-Free RL (Deep)", icon:"🧠", level:2, desc:"Neural-network policies",
+      children:[
+        E("no","numeric state: pixels or sensor vectors",[
+          S(true,"neural nets need normalized state",[
+            SP(false,[
+              SH("replay",[
+                a("DQN (Deep Q-Network)","experience replay","no"),
+                a("Double DQN","overestim. fix","no"),
+                a("Dueling DQN","advantage function","no"),
+                a("PER (Prioritized Experience Replay)","weighted replay","no"),
+                a("Rainbow DQN","combined DQN","no"),
+                a("DDPG","continuous actions","no"),
+                a("TD3 (Twin Delayed DDPG)","actor-critic","no"),
+                a("SAC (Soft Actor-Critic)","entropy max","no"),
+                a("PPO (Proximal Policy Opt.)","clipped update","no"),
+                a("A3C / A2C","async advantage","no"),
+                a("TRPO","trust region","no"),
+                a("IMPALA","distributed RL","no"),
+                a("C51 (Categorical DQN)","distributional","no"),
+                a("IQN (Implicit Quantile Network)","quantile-based","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+
+    { label:"Model-Based RL", icon:"🗺️", level:2, desc:"Learns environment model",
+      children:[
+        E("no","numeric world state representations",[
+          S(true,"world model NNs need normalization",[
+            SP(false,[
+              SH("replay",[
+                a("Dyna-Q","planning + RL","no"),
+                a("World Models","latent world sim","no"),
+                a("Dreamer / DreamerV3","imagination-based","no"),
+                a("MuZero","no rules given","no"),
+                a("AlphaZero","self-play MCTS","no"),
+                a("MBPO","short rollouts","no"),
+                a("PlaNet","latent dynamics","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+
+    { label:"Multi-Agent RL", icon:"👥", level:2, desc:"Multiple agents",
+      children:[
+        E("no","numeric joint state spaces",[
+          S(true,"shared NNs need normalization",[
+            SP(false,[
+              SH("no",[
+                a("MADDPG","multi-agent DDPG","no"),
+                a("QMIX","value factorize","no"),
+                a("MAPPO","multi-agent PPO","no"),
+                a("COMA","counterfactual MA","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+  ]},
+
+  // ════════════════════════════════════════════════════════
+  // 5. SELF-SUPERVISED
+  // ════════════════════════════════════════════════════════
+  { label:"Self-Supervised Learning", icon:"🔄", level:1,
+    badge:"badge-self", badgeText:"SELF-SUP", desc:"Labels derived from data itself",
+    children:[
+
+    { label:"Contrastive Learning", icon:"⚡", level:2,
+      children:[
+        E("na","image / audio — own augmentation pipeline",[
+          S(true,"pixel normalization required",[
+            SP(true,[
+              SH("yes",[
+                a("SimCLR","simple contrastive","no"),
+                a("MoCo / MoCo v2 / v3","momentum contrast","no"),
+                a("BYOL","no negative pairs","no"),
+                a("SimSiam","stop-gradient","no"),
+                a("SwAV","prototype assign","no"),
+                a("DINO / DINOv2","self-distillation","no"),
+                a("Barlow Twins","redundancy reduce","no"),
+                a("VICReg","variance invariance","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+
+    { label:"Masked / Predictive SSL", icon:"🎭", level:2, desc:"Predict hidden parts",
+      children:[
+        E("na","text tokenized / images pixelized internally",[
+          S(true,"embedding normalization",[
+            SP(true,[
+              SH("yes",[
+                a("BERT (Masked LM)","text masking","no"),
+                a("GPT (Causal LM)","next token pred","no"),
+                a("MAE (Masked Autoencoder)","image masking","no"),
+                a("BEiT","visual BERT","no"),
+                a("VideoMAE","video masking","no"),
+                a("Data2Vec","multimodal SSL","no"),
+                a("wav2vec 2.0","speech SSL","no"),
+                a("ELECTRA","discriminative SSL","no"),
+                a("RoBERTa","robustly trained","no"),
+                a("I-JEPA","image joint embed","no"),
+              ]),
+            ]),
+          ]),
+        ]),
+      ],
+    },
+  ]},
+
+]};
+
+// ── Build DOM ──────────────────────────────────────────────────────────────────
+let totalAlgos = 0;
+function countAlgos(n) {
+  if (n.algo) { totalAlgos++; return; }
+  if (n.children) n.children.forEach(countAlgos);
+}
+countAlgos(data);
+
+function buildTree(node) {
+  const li = document.createElement('li');
+
+  if (node.algo) {
+    const el = document.createElement('div');
+    el.className = 'algo-leaf';
+    el.dataset.algo = node.algo.toLowerCase();
+
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    const colors = ['var(--accent1)','var(--accent2)','var(--accent3)','var(--accent4)','var(--accent5)','var(--accent6)'];
+    dot.style.background = colors[Math.floor(Math.random() * colors.length)];
+
+    const name = document.createElement('span');
+    name.className = 'algo-name';
+    name.textContent = node.algo;
+
+    el.appendChild(dot);
+    el.appendChild(name);
+
+    if (node.note) {
+      const note = document.createElement('span');
+      note.className = 'algo-note';
+      note.textContent = node.note;
+      el.appendChild(note);
+    }
+
+    if (node.enc) {
+      const tag = document.createElement('span');
+      tag.className = `enc-tag enc-${node.enc === 'yes' ? 'yes' : node.enc === 'builtin' ? 'builtin' : 'no'}`;
+      tag.textContent = node.enc === 'yes' ? 'ENC' : node.enc === 'builtin' ? 'BUILT-IN' : 'NO ENC';
+      el.appendChild(tag);
+    }
+
+    li.appendChild(el);
+    return li;
+  }
+
+  // branch
+  const nodeDiv = document.createElement('div');
+  nodeDiv.className = `node l${node.level}`;
+
+  const icon = document.createElement('span');
+  icon.className = 'node-icon';
+  icon.textContent = node.icon || '•';
+
+  const label = document.createElement('span');
+  label.className = 'node-label';
+  label.dataset.text = node.label;
+  label.textContent = node.label;
+
+  nodeDiv.appendChild(icon);
+  nodeDiv.appendChild(label);
+
+  if (node.badge) {
+    const badge = document.createElement('span');
+    badge.className = `badge ${node.badge}`;
+    badge.textContent = node.badgeText;
+    nodeDiv.appendChild(badge);
+  }
+
+  if (node.desc) {
+    const desc = document.createElement('span');
+    desc.className = 'node-desc';
+    desc.textContent = '— ' + node.desc;
+    nodeDiv.appendChild(desc);
+  }
+
+  if (node.children) {
+    let count = 0;
+    const cl = n => { if (n.algo) count++; if (n.children) n.children.forEach(cl); };
+    node.children.forEach(cl);
+
+    const cb = document.createElement('span');
+    cb.className = 'node-count';
+    cb.textContent = count + ' algos';
+    nodeDiv.appendChild(cb);
+
+    const arrow = document.createElement('span');
+    arrow.className = 'toggle-arrow';
+    arrow.textContent = '▶';
+    nodeDiv.appendChild(arrow);
+
+    const childUl = document.createElement('ul');
+    childUl.className = 'children';
+    childUl.style.paddingLeft = '24px';
+
+    const startOpen = node.level <= 1;
+    if (!startOpen) childUl.classList.add('collapsed');
+    if (startOpen) nodeDiv.classList.add('open');
+
+    node.children.forEach(child => childUl.appendChild(buildTree(child)));
+
+    nodeDiv.addEventListener('click', e => {
+      e.stopPropagation();
+      const isOpen = nodeDiv.classList.toggle('open');
+      childUl.classList.toggle('collapsed', !isOpen);
+    });
+
+    li.appendChild(nodeDiv);
+    li.appendChild(childUl);
+  } else {
+    li.appendChild(nodeDiv);
+  }
+
+  return li;
+}
+
+const treeEl = document.getElementById('tree');
+data.children.forEach(child => treeEl.appendChild(buildTree(child)));
+
+const rootHeader = document.createElement('div');
+rootHeader.style.cssText = `
+  font-family: Space Mono, monospace; font-size: 11px; color: var(--muted);
+  margin-bottom: 16px; padding: 8px 12px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; display: inline-block;
+`;
+rootHeader.textContent = `// ${totalAlgos}+ algorithms · 7-level hierarchy (encoding layer added)`;
+document.querySelector('main').insertBefore(rootHeader, treeEl);
+
+function expandAll() {
+  document.querySelectorAll('.node').forEach(n => n.classList.add('open'));
+  document.querySelectorAll('.children').forEach(c => c.classList.remove('collapsed'));
+}
+function collapseAll() {
+  document.querySelectorAll('.node').forEach(n => n.classList.remove('open'));
+  document.querySelectorAll('.children').forEach(c => c.classList.add('collapsed'));
+}
+function expandToLevel(maxLevel) {
+  document.querySelectorAll('.node').forEach(n => {
+    const lv = parseInt(n.className.match(/l(\d)/)?.[1] || '0');
+    n.classList.toggle('open', lv < maxLevel);
+  });
+  document.querySelectorAll('.children').forEach(c => {
+    const p = c.previousElementSibling;
+    if (p) {
+      const lv = parseInt(p.className.match(/l(\d)/)?.[1] || '0');
+      c.classList.toggle('collapsed', lv >= maxLevel);
+    }
+  });
+}
+
+document.getElementById('searchInput').addEventListener('input', function() {
+  const q = this.value.toLowerCase().trim();
+  document.querySelectorAll('.algo-leaf').forEach(leaf => {
+    const name = leaf.dataset.algo || '';
+    const match = !q || name.includes(q);
+    leaf.style.display = match ? '' : 'none';
+    const nameEl = leaf.querySelector('.algo-name');
+    if (nameEl) {
+      const orig = nameEl.textContent;
+      if (q && orig.toLowerCase().includes(q)) {
+        const idx = orig.toLowerCase().indexOf(q);
+        nameEl.innerHTML = orig.slice(0,idx) + '<span class="highlight">' + orig.slice(idx, idx+q.length) + '</span>' + orig.slice(idx+q.length);
+      } else {
+        nameEl.textContent = orig;
+      }
+    }
+  });
+  if (q) expandAll();
+});
+</script>
+</body>
+</html>
